@@ -36,6 +36,7 @@ button.dc{background:var(--dg);color:#fff;padding:6px 10px}
 .link{cursor:pointer}
 select{padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:16px;min-width:0;flex:1}
 input[type=checkbox]{width:auto;margin-right:6px}
+textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;font-size:16px;resize:vertical}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 4px 14px rgba(0,0,0,.25);border-radius:999px;padding:14px 18px}
 .wrap{padding-bottom:90px}
 .hdr{display:flex;align-items:center;gap:6px;position:sticky;top:0;background:var(--bg);z-index:5;padding:4px 0 8px;font-size:17px}
@@ -125,36 +126,41 @@ function catalog(){
    +(l.length?l.map(function(c){return '<div class="card" style="display:block"><div class="top"><b>'+esc(c.nome)+'</b>'+delBtn("c:"+c.id)+'</div><div class="row" style="margin:8px 0 0;align-items:center"><input data-a="cv" data-i="'+c.id+'" inputmode="decimal" value="'+String(c.valor).replace(".",",")+'" style="max-width:130px"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" data-a="cr" data-i="'+c.id+'"'+(c.ret?' checked':'')+'>Retorno em 15 a 21 dias</label></div></div>'}).join(""):'<p class="mu">Nenhum procedimento cadastrado.</p>')
    +'<h2>Novo procedimento</h2><div class="row"><input id="cn" placeholder="Nome (ex: Botox)" style="flex:1"><input id="cv0" inputmode="decimal" placeholder="Valor" style="max-width:110px"></div><div class="row" style="align-items:center"><label style="margin:0;display:flex;align-items:center"><input type="checkbox" id="cr0">Retorno em 15 a 21 dias</label><button data-a="cadd" style="margin-left:auto">Adicionar</button></div>'}
 
+function obsHtml(k,id,ob,label){
+  return '<label style="margin:6px 0 0;display:flex;align-items:center;font-size:14px"><input type="checkbox" data-a="obsT" data-k="'+k+'" data-i="'+id+'"'+(ob.obsOn?' checked':'')+'>'+(label||"Observação")+'</label>'
+   +(ob.obsOn?'<textarea data-a="obsV" data-k="'+k+'" data-i="'+id+'" rows="2" placeholder="Escreva a observação" style="margin-top:6px">'+esc(ob.obs)+'</textarea>':'')}
+
 function real(p){
-  var h='<h2>Histórico de procedimentos</h2>';
+  var h='<h2>Adicionar procedimento realizado</h2><div class="row">'+selHtml("r")+'<input id="rv" inputmode="decimal" placeholder="Valor" style="max-width:110px"><input type="date" id="rd" value="'+today()+'"><button data-a="radd">+</button></div>';
+  h+='<h2>Histórico ('+p.realizados.length+')</h2>';
   var rl=p.realizados.slice().sort(function(a,b){return (b.data||"").localeCompare(a.data||"")});
   h+=rl.length?rl.map(function(x){var r=ret(x);
     return '<div class="card"><div class="it"><b>'+esc(x.nome)+'</b>'+(x.valor?' <span class="mu">'+brl(x.valor)+'</span>':'')+'<div class="mu">Data: <input type="date" class="dt" data-a="dt" data-i="'+x.id+'" value="'+(x.data||"")+'"></div>'
      +(r?'<div class="mu">'+rtxt(r)+'</div>':(isBotox(x)&&x.retorno?'<div class="mu">Retorno enviado ✓</div>':(isBotox(x)&&!x.data?'<div class="mu">Informe a data para calcular o retorno</div>':'')))
+     +obsHtml("r",x.id,x)
      +'</div><div class="acts">'+(r?'<button class="g" data-a="sent" data-p="'+p.id+'" data-i="'+x.id+'">Retorno enviado</button>':'')+delBtn("r:"+x.id)+'</div></div>'}).join(""):'<p class="mu">Nada aqui.</p>';
-  h+='<div class="row" style="margin-top:10px">'+selHtml("r")+'<input id="rv" inputmode="decimal" placeholder="Valor" style="max-width:110px"><input type="date" id="rd" value="'+today()+'"><button data-a="radd">+</button></div>';
   return h}
 
 function orc(p){
   var o=oid&&p.orcamentos.filter(function(x){return x.id===oid})[0];
   if(!o){
     var ol=p.orcamentos.slice().sort(function(a,b){return b.data.localeCompare(a.data)});
-    return '<h2>Orçamentos</h2>'+(ol.length?ol.map(function(x){return '<div class="card link" data-a="oopen" data-id="'+x.id+'"><div class="it"><b>Orçamento '+fmt(x.data)+'</b><div class="mu">'+x.itens.length+' procedimento'+(x.itens.length===1?'':'s')+' · '+brl(x.final?parseVal(x.final):otot(x))+'</div></div><span class="mu">›</span></div>'}).join(""):'<p class="mu">Nenhum orçamento ainda.</p>')
-     +'<div class="row" style="margin-top:10px"><input type="date" id="od" value="'+today()+'" style="flex:1"><button data-a="onew">Novo orçamento</button></div>'}
+    return '<h2>Novo orçamento</h2><div class="row"><input type="date" id="od" value="'+today()+'" style="flex:1"><button data-a="onew">Criar</button></div><h2>Orçamentos ('+ol.length+')</h2>'
+     +(ol.length?ol.map(function(x){return '<div class="card link" data-a="oopen" data-id="'+x.id+'"><div class="it"><b>Orçamento '+fmt(x.data)+'</b><div class="mu">'+x.itens.length+' procedimento'+(x.itens.length===1?'':'s')+' · '+brl(x.final?parseVal(x.final):otot(x))+'</div></div><span class="mu">›</span></div>'}).join(""):'<p class="mu">Nenhum orçamento ainda.</p>')}
   var h='<div class="top"><button class="g" data-a="oclose">‹ Orçamentos</button>'+delBtn("o:"+o.id,"Excluir orçamento")+'</div><h2>Orçamento</h2>'
    +'<label>Data do orçamento</label><input type="date" data-a="of" data-f="data" value="'+o.data+'">'
-   +'<h2>Procedimentos</h2>';
-  h+=o.itens.length?o.itens.map(function(i){return '<div class="card"><div class="it"><b>'+esc(i.nome)+'</b><div class="mu">'+esc(i.qtd)+' × '+brl(i.valor)+' = '+brl(sub(i))+'</div></div>'+delBtn("i:"+i.id)+'</div>'}).join(""):'<p class="mu">Nada aqui.</p>';
-  h+='<div class="tot"><span>Investimento total</span><span>'+brl(otot(o))+'</span></div>'
-   +'<div class="row" style="margin-top:10px">'+selHtml("o")+'<input id="oq" placeholder="Qtd. (ex: 2 ml)" style="max-width:130px"><input id="ov" inputmode="decimal" placeholder="Valor unit." style="max-width:120px"><button data-a="oadd">+</button></div>'
+   +'<h2>Adicionar procedimento</h2><div class="row">'+selHtml("o")+'<input id="oq" placeholder="Qtd. (ex: 2 ml)" style="max-width:130px"><input id="ov" inputmode="decimal" placeholder="Valor unit." style="max-width:120px"><button data-a="oadd">+</button></div>'
+   +'<div class="tot"><span>Investimento total</span><span>'+brl(otot(o))+'</span></div>'
+   +'<div class="row" style="margin-top:12px"><button data-a="pdf" style="flex:1">Baixar PDF para enviar</button></div>'+(msg?'<div class="msg">'+esc(msg)+'</div>':'')
    +'<label>Valor com desconto especial (opcional)</label><input inputmode="decimal" data-a="of" data-f="final" value="'+esc(o.final)+'" placeholder="Ex: 9000">'
    +'<label>Forma de pagamento</label><input data-a="of" data-f="pag" value="'+esc(o.pag)+'" placeholder="Ex: Parcelamento em até 10x sem juros">'
    +'<label>Consulta (opcional)</label><input data-a="of" data-f="cons" value="'+esc(o.cons)+'" placeholder="Ex: R$ 500,00 – consulta">'
-   +'<div class="row" style="margin-top:16px"><button data-a="pdf" style="flex:1">Baixar PDF para enviar</button></div>'+(msg?'<div class="msg">'+esc(msg)+'</div>':'');
+   +'<h2>Procedimentos ('+o.itens.length+')</h2>';
+  h+=o.itens.length?o.itens.map(function(i){return '<div class="card"><div class="it"><b>'+esc(i.nome)+'</b><div class="mu">'+esc(i.qtd)+' × '+brl(i.valor)+' = '+brl(sub(i))+'</div>'+obsHtml("i",i.id,i)+'</div>'+delBtn("i:"+i.id)+'</div>'}).join(""):'<p class="mu">Nada aqui.</p>';
   return h}
 
 function detail(p){
-  return '<div class="top"><button class="g" data-a="go" data-id="pac">‹ Voltar</button>'+delBtn("p:"+p.id,"Excluir paciente")+'</div><h1>'+esc(p.nome)+'</h1><div class="row"><input data-a="pf" data-f="cpf" placeholder="CPF" value="'+esc(p.cpf)+'" style="flex:1"><input data-a="pf" data-f="tel" inputmode="tel" placeholder="Telefone" value="'+esc(p.tel)+'" style="flex:1"></div>'
+  return '<div class="top"><button class="g" data-a="go" data-id="pac">‹ Voltar</button>'+delBtn("p:"+p.id,"Excluir paciente")+'</div><h1>'+esc(p.nome)+'</h1><div class="row"><input data-a="pf" data-f="cpf" placeholder="CPF" value="'+esc(p.cpf)+'" style="flex:1"><input data-a="pf" data-f="tel" inputmode="tel" placeholder="Telefone" value="'+esc(p.tel)+'" style="flex:1"></div>'+obsHtml("p",p.id,p,"Observação do paciente")
    +'<div class="tabs"><button data-a="tab" data-t="real" class="'+(tab==="real"?"on":"")+'">Procedimentos realizados</button><button data-a="tab" data-t="orc" class="'+(tab==="orc"?"on":"")+'">Orçamento</button></div>'
    +(tab==="real"?real(p):orc(p))}
 
@@ -197,6 +203,11 @@ function act(el){
   if(a==="sel"){var pre=el.dataset.pre,c0=cat.filter(function(x){return x.id===el.value})[0];
     document.getElementById(pre+"n").style.display=el.value==="_"?"":"none";
     document.getElementById(pre+"v").value=c0?String(c0.valor).replace(".",","):"";return}
+  if(a==="obsT"||a==="obsV"){
+    var k=el.dataset.k,ob=k==="p"?p:k==="r"?p.realizados.filter(function(x){return x.id===i})[0]:(o?o.itens.filter(function(x){return x.id===i})[0]:null);
+    if(!ob)return;
+    if(a==="obsT"){ob.obsOn=el.checked;save();render()}else{ob.obs=el.value;save()}
+    return}
   if(a==="pf"){p[el.dataset.f]=el.value;save();return}
   if(a==="menu"){menuOpen=!menuOpen;render();return}
   if(a==="exp"){exportar();return}
@@ -227,11 +238,11 @@ function act(el){
     if(t==="i:")o.itens=o.itens.filter(function(x){return x.id!==id})}
   save();render()}
 document.getElementById("app").addEventListener("click",function(e){
-  var el=e.target.closest("[data-a]");if(!el||el.tagName==="INPUT"||el.tagName==="SELECT")return;
+  var el=e.target.closest("[data-a]");if(!el||el.tagName==="INPUT"||el.tagName==="SELECT"||el.tagName==="TEXTAREA")return;
   if(el.dataset.a!=="del"&&cdel){cdel=""}
   act(el)});
 document.getElementById("app").addEventListener("change",function(e){
-  var el=e.target;if((el.tagName==="INPUT"||el.tagName==="SELECT")&&el.dataset.a)act(el)});
+  var el=e.target;if((el.tagName==="INPUT"||el.tagName==="SELECT"||el.tagName==="TEXTAREA")&&el.dataset.a)act(el)});
 
 async function makePdf(p,o){
   msg="";
