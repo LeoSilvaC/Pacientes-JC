@@ -538,6 +538,24 @@
       font-weight: 700
     }
 
+    .wk {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 4px
+    }
+
+    .wk button {
+      padding: 10px 18px;
+      font-size: 20px;
+      line-height: 1
+    }
+
+    .wkl {
+      flex: 1;
+      text-align: center
+    }
+
     .pager {
       display: flex;
       justify-content: space-between;
@@ -641,7 +659,7 @@
 <body>
   <div class="wrap" id="app"></div>
   <script>
-    var KEY = "pacientes_v1", KEY2 = "catalogo_v1", data = [], cat = [], view = "dash", tab = "real", oid = null, q = "", sheet = null, pg = 0, agTab = "up", impPending = null, bmsg = "", msg = "";
+    var KEY = "pacientes_v1", KEY2 = "catalogo_v1", data = [], cat = [], view = "dash", tab = "real", oid = null, q = "", sheet = null, pg = 0, agW = 0, aq = "", agTab = "up", impPending = null, bmsg = "", msg = "";
     try {data = JSON.parse(localStorage.getItem(KEY) || "[]")} catch (e) {data = []}
     try {cat = JSON.parse(localStorage.getItem(KEY2) || "[]")} catch (e) {cat = []}
     function save() {try {localStorage.setItem(KEY, JSON.stringify(data))} catch (e) { } }
@@ -745,8 +763,10 @@
     }
 
     var DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-    function dayLabel(s) {
-      var d = diff(today(), s), w = DIAS[dt(s).getDay()], dm = fmt(s).slice(0, 5);
+    function nrm(s) {return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}
+    function monday(s) {var d = dt(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d)}
+    function dayLabel(s, full) {
+      var d = diff(today(), s), w = DIAS[dt(s).getDay()], dm = full ? fmt(s) : fmt(s).slice(0, 5);
       if (d === 0) return "Hoje · " + w + ", " + dm; if (d === 1) return "Amanhã · " + w + ", " + dm; if (d === -1) return "Ontem · " + w + ", " + dm;
       return w.charAt(0).toUpperCase() + w.slice(1) + ", " + dm
     }
@@ -781,14 +801,29 @@
       var all = [], t = today();
       data.forEach(function (p) {p.agenda.forEach(function (a) {all.push({p: p, a: a})})});
       function cmp(x, y) {return x.a.data.localeCompare(y.a.data) || (x.a.hora || "99:99").localeCompare(y.a.hora || "99:99")}
-      var pend = all.filter(function (o) {return o.a.status === "ag" && o.a.data < t}).sort(cmp);
-      var up = all.filter(function (o) {return o.a.status === "ag" && o.a.data >= t}).sort(cmp);
-      var hist = all.filter(function (o) {return o.a.status !== "ag"}).sort(function (x, y) {return cmp(y, x)});
-      var h = '<h1>Agenda</h1><div class="seg"><button data-a="agt" data-t="up" class="' + (agTab === "up" ? "on" : "") + '">Próximos (' + (up.length + pend.length) + ')</button><button data-a="agt" data-t="hist" class="' + (agTab === "hist" ? "on" : "") + '">Histórico (' + hist.length + ')</button></div>';
-      function grp(l, hs) {var last = null; return l.map(function (o) {var hd = ""; if (o.a.data !== last) {last = o.a.data; var n = l.filter(function (z) {return z.a.data === last}).length; hd = '<div class="dh' + (last === t ? ' today' : '') + '"><b>' + dayLabel(last) + '</b><span>' + n + ' agendamento' + (n > 1 ? 's' : '') + '</span></div>'} return hd + apCard(o, hs)}).join("")}
-      if (agTab === "hist") return h + (hist.length ? grp(hist, true) : '<div class="panel mu">Nenhum histórico ainda.</div>');
-      return h + (pend.length ? '<div class="dh"><b class="pend">Aguardando confirmação (' + pend.length + ')</b><span>já passaram</span></div>' + pend.map(function (o) {return apCard(o, false)}).join("") : '')
-        + (up.length ? grp(up, false) : '<div class="panel mu" style="margin-top:12px">' + (pend.length ? 'Nenhum agendamento futuro.' : 'Nenhum agendamento. Toque em "+ Agendar" ou use "Retorno enviado" no Dashboard.') + '</div>')
+      function card(o) {return apCard(o, o.a.status !== "ag")}
+      function dayBlock(l, full) {var last = null; return l.map(function (o) {var hd = ""; if (o.a.data !== last) {last = o.a.data; var n = l.filter(function (z) {return z.a.data === last}).length; hd = '<div class="dh' + (last === t ? ' today' : '') + '"><b>' + dayLabel(last, full) + '</b><span>' + n + ' agendamento' + (n > 1 ? 's' : '') + '</span></div>'} return hd + card(o)}).join("")}
+      var h = '<h1>Agenda</h1><div style="margin:12px 0 4px"><input id="asq" placeholder="Buscar paciente na agenda" value="' + esc(aq) + '"></div>', m = nrm(aq).trim();
+      if (m) {
+        var res = all.filter(function (o) {return nrm(o.p.nome).indexOf(m) > -1});
+        if (!res.length) return h + '<div class="panel mu" style="margin-top:12px">Nenhum agendamento encontrado para "' + esc(aq) + '".</div>';
+        var up = res.filter(function (o) {return o.a.data >= t}).sort(cmp), pa = res.filter(function (o) {return o.a.data < t}).sort(function (x, y) {return cmp(y, x)});
+        return h + (up.length ? '<h2>Próximos (' + up.length + ')</h2>' + dayBlock(up, true) : '') + (pa.length ? '<h2>Anteriores (' + pa.length + ')</h2>' + dayBlock(pa, true) : '')
+      }
+      var ws = addDays(monday(t), agW * 7), days = [0, 1, 2, 3, 4, 5, 6].map(function (i) {return addDays(ws, i)});
+      var ttl = agW === 0 ? "Esta semana" : agW === 1 ? "Próxima semana" : agW === -1 ? "Semana passada" : agW > 0 ? "Em " + agW + " semanas" : "Há " + (-agW) + " semanas";
+      h += '<div class="wk"><button class="sm" data-a="agw" data-d="-1">‹</button><div class="wkl"><b>' + ttl + '</b><div class="mu">' + fmt(ws).slice(0, 5) + ' a ' + fmt(days[5]).slice(0, 5) + '</div></div><button class="sm" data-a="agw" data-d="1">›</button></div>'
+        + (agW !== 0 ? '<button class="lnk" data-a="agw0" style="width:100%">Voltar para esta semana</button>' : '');
+      if (agW === 0) {
+        var pend = all.filter(function (o) {return o.a.status === "ag" && o.a.data < ws}).sort(cmp);
+        if (pend.length) h += '<div class="dh"><b class="pend">Aguardando confirmação (' + pend.length + ')</b><span>anteriores</span></div>' + pend.map(card).join("")
+      }
+      days.forEach(function (ds, i) {
+        var l = all.filter(function (o) {return o.a.data === ds}).sort(cmp);
+        if (i === 6 && !l.length) return;
+        h += '<div class="dh' + (ds === t ? ' today' : '') + '"><b>' + dayLabel(ds) + '</b><span>' + (l.length ? l.length + ' agendamento' + (l.length > 1 ? 's' : '') : '') + '</span></div>' + (l.length ? l.map(card).join("") : '<div class="mu" style="padding:0 4px 6px">Sem agendamentos</div>')
+      });
+      return h
     }
     function sessoes(p) {
       return p.pacotes.length ? p.pacotes.map(function (k) {
@@ -804,14 +839,14 @@
     function tpOpts(pp, sel) {return '<option value="">Outro (descrever)</option>' + (pp ? pp.pacotes.map(function (k) {return '<option value="' + k.id + '"' + (k.id === sel ? ' selected' : '') + '>Sessão · ' + esc(k.nome) + ' (' + (+k.feitas || 0) + (k.total ? '/' + k.total : '') + ')</option>'}).join("") : '')}
 
     function list() {
-      var qq = q.toLowerCase().trim(), dg = qq.replace(/\D/g, "");
+      var qq = nrm(q).trim(), dg = qq.replace(/\D/g, "");
       function match(p) {
         if (!qq) return true;
-        if (p.nome.toLowerCase().indexOf(qq) > -1) return true;
+        if (nrm(p.nome).indexOf(qq) > -1) return true;
         if (dg && ((p.cpf || "").replace(/\D/g, "").indexOf(dg) > -1 || (p.tel || "").replace(/\D/g, "").indexOf(dg) > -1)) return true;
         var ns = p.realizados.map(function (x) {return x.nome});
         p.orcamentos.forEach(function (o) {o.itens.forEach(function (i) {ns.push(i.nome)})});
-        return ns.some(function (n) {return n.toLowerCase().indexOf(qq) > -1})
+        return ns.some(function (n) {return nrm(n).indexOf(qq) > -1})
       }
       var l = data.filter(match).sort(function (x, y) {return x.nome.localeCompare(y.nome)});
       var PS = 10, pages = Math.max(1, Math.ceil(l.length / PS)); if (pg >= pages) pg = pages - 1; var sl = l.slice(pg * PS, pg * PS + PS);
@@ -839,7 +874,7 @@
         if (mk !== last) {last = mk; hd = monthHdr(p, mk)}
         return hd + '<div class="item"><div class="top"><b>' + esc(x.nome) + '</b><b>' + (x.valor ? brl(x.valor) : '') + '</b></div><div class="mu">' + (x.data ? fmt(x.data) : 'Sem data') + '</div>'
           + (r ? '<div class="mu" style="margin-top:4px">' + rtxt(r) + '</div>' : (ru && x.retorno ? '<div class="mu" style="margin-top:4px">Retorno enviado ✓</div>' : (ru && !x.data ? '<div class="mu" style="margin-top:4px">Informe a data para calcular o retorno</div>' : '')))
-          + (ag1 ? '<div class="mu" style="margin-top:4px">Retorno agendado: <b>' + fmt(ag1.data) + (ag1.hora ? ' às ' + ag1.hora : '') + '</b></div>' : '')
+          + (ag1 ? '<div class="mu link" style="margin-top:4px;color:var(--ac)" data-a="open" data-s="ea" data-p="' + p.id + '" data-id="' + ag1.id + '">Retorno agendado: <b>' + fmt(ag1.data) + (ag1.hora ? ' às ' + ag1.hora : '') + '</b> · alterar ›</div>' : '')
           + obsShow(x)
           + '<div class="acts2">' + (r ? '<button class="sm" data-a="open" data-s="sent" data-p="' + p.id + '" data-id="' + x.id + '">Retorno enviado</button>' : '') + '<button class="sm" data-a="open" data-s="er" data-id="' + x.id + '">Editar</button></div></div>'
       }).join("") : '<div class="panel mu" style="margin-top:12px">Nenhum procedimento ainda. Toque em "+ Procedimento".</div>')
@@ -897,7 +932,11 @@
     function row2(a, b) {return '<div class="row2">' + a + b + '</div>'}
     function mTel(s) {var d = String(s).replace(/\D/g, "").slice(0, 11); if (d.length > 10) return d.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3"); if (d.length > 6) return d.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3"); if (d.length > 2) return d.replace(/(\d{2})(\d*)/, "($1) $2"); return d}
     function mCpf(s) {var d = String(s).replace(/\D/g, "").slice(0, 11); return d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/, "$1.$2.$3-$4")}
-    function agFld(x) {return row2(fld("Retorno agendado", '<input type="date" id="f_ag" value="' + (x.ag || "") + '">'), fld("Horário", '<input type="time" id="f_agh" value="' + (x.agh || "") + '">'))}
+    function agFld(p, x) {
+      var q = p.agenda.filter(function (a) {return a.ref === x.id && a.status === "ag"})[0];
+      if (!rule(x) && !q) return "";
+      return row2(fld("Retorno agendado para", '<input type="date" id="f_ag" value="' + (q ? q.data : "") + '">'), fld("Horário", '<input type="time" id="f_agh" value="' + (q && q.hora ? q.hora : "") + '">')) + '<div class="mu" style="margin:-6px 0 14px">Deixe a data vazia para tirar da agenda.</div>'
+    }
     function fld(l, inner) {return '<div class="fld"><label>' + l + '</label>' + inner + '</div>'}
     function opt(val, label, cur) {return '<option value="' + val + '"' + (cur === val ? " selected" : "") + '>' + label + '</option>'}
     function obsFld(ob) {var on = ob && ob.obsOn; return '<label class="chk"><input type="checkbox" id="f_oo" data-a="sobs"' + (on ? ' checked' : '') + '>Adicionar observação</label><div id="f_ow" class="fld" style="' + (on ? '' : 'display:none') + '"><textarea id="f_obs" rows="3" placeholder="Escreva a observação">' + esc(ob && ob.obs) + '</textarea></div>'}
@@ -922,7 +961,7 @@
       if (t === "np") {title = "Novo paciente"; body = fld("Nome", '<input id="f_nome" placeholder="Nome completo" autocomplete="off">') + fld("Telefone", '<input id="f_tel" inputmode="tel" placeholder="(00) 00000-0000">') + fld("CPF (opcional)", '<input id="f_cpf" inputmode="numeric" placeholder="000.000.000-00">')}
       else if (t === "ep") {title = "Editar paciente"; body = fld("Nome", '<input id="f_nome" value="' + esc(p.nome) + '">') + fld("Telefone", '<input id="f_tel" inputmode="tel" value="' + esc(p.tel) + '">') + fld("CPF", '<input id="f_cpf" inputmode="numeric" value="' + esc(p.cpf) + '">') + obsFld(p); del = true}
       else if (t === "nr") {title = "Procedimento realizado"; body = procSel() + row2(fld("Valor (R$)", '<input id="f_val" inputmode="decimal" placeholder="0,00">'), fld("Data", '<input type="date" id="f_data" value="' + today() + '">')) + retFld(0, 0) + obsFld(null)}
-      else if (t === "er") {x = p.realizados.filter(function (y) {return y.id === sheet.id})[0]; title = "Editar procedimento"; body = fld("Procedimento", '<input id="f_nome" value="' + esc(x.nome) + '">') + row2(fld("Valor (R$)", '<input id="f_val" inputmode="decimal" value="' + fmtIn(x.valor) + '">'), fld("Data", '<input type="date" id="f_data" value="' + (x.data || "") + '">')) + (function (r) {return retFld(r ? r.a : 0, r ? r.b : 0)})(rule(x)) + obsFld(x); del = true}
+      else if (t === "er") {x = p.realizados.filter(function (y) {return y.id === sheet.id})[0]; title = "Editar procedimento"; body = fld("Procedimento", '<input id="f_nome" value="' + esc(x.nome) + '">') + row2(fld("Valor (R$)", '<input id="f_val" inputmode="decimal" value="' + fmtIn(x.valor) + '">'), fld("Data", '<input type="date" id="f_data" value="' + (x.data || "") + '">')) + (function (r) {return retFld(r ? r.a : 0, r ? r.b : 0)})(rule(x)) + agFld(p, x) + obsFld(x); del = true}
       else if (t === "no") {title = "Novo orçamento"; body = fld("Data do orçamento", '<input type="date" id="f_data" value="' + today() + '">')}
       else if (t === "ni") {title = "Adicionar ao orçamento"; body = procSel() + row2(fld("Quantidade", '<input id="f_qtd" placeholder="Ex: 1 ou 2 ml" value="1">'), fld("Valor unitário (R$)", '<input id="f_val" inputmode="decimal" placeholder="0,00">')) + obsFld(null)}
       else if (t === "ei") {x = o.itens.filter(function (y) {return y.id === sheet.id})[0]; title = "Editar item"; body = fld("Procedimento", '<input id="f_nome" value="' + esc(x.nome) + '">') + fld("Quantidade", '<input id="f_qtd" value="' + esc(x.qtd) + '">') + fld("Valor unitário (R$)", '<input id="f_val" inputmode="decimal" value="' + fmtIn(x.valor) + '">') + obsFld(x); del = true}
@@ -958,6 +997,7 @@
       var a = $("app"), p = find(view);
       var body = view === "dash" ? dash() : view === "pac" ? list() : view === "cat" ? catalogView() : view === "cfg" ? cfg() : view === "ag" ? agenda() : (p ? detail(p) : dash());
       a.innerHTML = body + fab() + navHtml() + sheetHtml() + lockHtml();
+      var asq = $("asq"); if (asq) asq.oninput = function () {aq = asq.value; render(); var s2 = $("asq"); s2.focus(); s2.setSelectionRange(aq.length, aq.length)};
       var sq = $("sq"); if (sq) sq.oninput = function () {q = sq.value; pg = 0; render(); var s = $("sq"); s.focus(); s.setSelectionRange(q.length, q.length)};
     }
 
@@ -973,7 +1013,14 @@
       }
       else if (t === "er") {
         x = p.realizados.filter(function (y) {return y.id === sheet.id})[0]; nome = v("f_nome").trim(); if (!nome) return bad("Digite o nome do procedimento.");
-        x.nome = nome; x.valor = parseVal(v("f_val")); var rr2 = readRet(); x.ra = rr2[0]; x.rb = rr2[1]; var nd = v("f_data"); if (nd !== x.data) {x.data = nd; x.retorno = false} readObs(x)
+        x.nome = nome; x.valor = parseVal(v("f_val")); var rr2 = readRet(); x.ra = rr2[0]; x.rb = rr2[1]; var nd = v("f_data"); if (nd !== x.data) {x.data = nd; x.retorno = false}
+        var agEl = $("f_ag");
+        if (agEl) {
+          var apx = p.agenda.filter(function (a) {return a.ref === x.id && a.status === "ag"})[0], nd2 = agEl.value;
+          if (nd2) {if (apx) {apx.data = nd2; apx.hora = v("f_agh"); apx.tit = x.nome} else {p.agenda.push({id: uid(), data: nd2, hora: v("f_agh"), tipo: "retorno", tit: x.nome, pac: "", ref: x.id, status: "ag"})} x.retorno = true}
+          else if (apx) {p.agenda = p.agenda.filter(function (a) {return a.id !== apx.id})}
+        }
+        readObs(x)
       }
       else if (t === "sent") {x = fx(p, sheet.id); var d1 = v("f_ag"); if (!d1) return bad("Escolha a data do retorno ou use “Só marcar como enviado”."); x.retorno = true; p.agenda.push({id: uid(), data: d1, hora: v("f_agh"), tipo: "retorno", tit: x.nome, pac: "", ref: x.id, status: "ag"})}
       else if (t === "ea") {var ae2 = fa(p, sheet.id), d3 = v("f_ag"); if (!d3) return bad("Escolha a data."); ae2.data = d3; ae2.hora = v("f_agh"); if (ae2.tipo === "outro" && $("f_tit")) ae2.tit = v("f_tit").trim() || "Consulta"; var st2 = v("f_st"); if (st2 !== ae2.status) setSt(p, ae2, st2)}
@@ -1014,6 +1061,8 @@
       if (a === "tab") {tab = el.dataset.t; oid = null; msg = ""; render(); return }
       if (a === "open") {sheet = {t: el.dataset.s, id: el.dataset.id, p: el.dataset.p}; render(); return }
       if (a === "agt") {agTab = el.dataset.t; render(); return }
+      if (a === "agw") {agW += +el.dataset.d; render(); return }
+      if (a === "agw0") {agW = 0; render(); return }
       if (a === "pgp") {pg = Math.max(0, pg - 1); render(); window.scrollTo(0, 0); return }
       if (a === "pgn") {pg++; render(); window.scrollTo(0, 0); return }
       if (a === "st") {var ps = find(el.dataset.p); setSt(ps, fa(ps, el.dataset.id), el.dataset.st); save(); render(); return }
