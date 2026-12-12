@@ -69,6 +69,7 @@ button.danger{background:transparent;color:var(--dg)}
 .p-neu{background:var(--acl);color:var(--ac)}
 .bar{height:8px;border-radius:4px;background:var(--bd);margin:12px 0}.bar i{display:block;height:100%;border-radius:4px;background:var(--ac)}
 .pend{color:var(--dg);font-weight:700}
+.pick{padding:12px 14px;border:1px solid var(--bd);border-radius:12px;margin-top:6px;background:var(--card);cursor:pointer}.pick:active{background:var(--acl)}
 .chips{display:flex;gap:8px;margin:12px 0}.chip{flex:1;padding:9px 4px;font-size:13px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:20px}.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .wk{display:flex;align-items:center;gap:8px;margin:14px 0 4px}.wk button{padding:10px 18px;font-size:20px;line-height:1}.wkl{flex:1;text-align:center}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0}.pager button:disabled{opacity:.35}.pager .mu{text-align:center;flex:1}
@@ -179,6 +180,23 @@ function dayLabel(s,full){
   var d=diff(today(),s),w=DIAS[dt(s).getDay()],dm=full?fmt(s):fmt(s).slice(0,5);
   if(d===0)return "Hoje · "+w+", "+dm;if(d===1)return "Amanhã · "+w+", "+dm;if(d===-1)return "Ontem · "+w+", "+dm;
   return w.charAt(0).toUpperCase()+w.slice(1)+", "+dm}
+function slots(){var o=[];for(var m=7*60;m<=20*60+30;m+=30)o.push(pad(Math.floor(m/60))+":"+pad(m%60));return o}
+function add30(h){if(!h)return "";var q=h.split(":"),m=+q[0]*60+(+q[1])+30;if(m>=1440)m=1439;return pad(Math.floor(m/60))+":"+pad(m%60)}
+function timeFld(h,f){
+  var sl=slots(),std=h&&sl.indexOf(h)>-1&&(!f||f===add30(h)),cur=!h?"":std?h:"_";
+  return fld("Horário",'<select id="f_hs" data-a="tsel"><option value=""'+(cur===""?" selected":"")+'>Escolher horário…</option>'+sl.map(function(x){return '<option value="'+x+'"'+(cur===x?" selected":"")+'>'+x+' às '+add30(x)+'</option>'}).join("")+'<option value="_"'+(cur==="_"?" selected":"")+'>Outro horário…</option></select>')
+   +'<div id="f_tcw" style="'+(cur==="_"?'':'display:none')+'">'+row2(fld("Início",'<input type="time" id="f_agh" value="'+(h||"")+'">'),fld("Fim",'<input type="time" id="f_agf" value="'+(f||"")+'">'))+'</div>'}
+function readTime(){var s2=v("f_hs");if(s2==="_"){var h=v("f_agh");return{h:h,f:h?(v("f_agf")||add30(h)):""}}if(!s2)return{h:"",f:""};return{h:s2,f:add30(s2)}}
+function nagOpts(pp,sel){
+  var h='<option value="">Escolher procedimento…</option>';
+  if(!pp)return h;
+  var seen={},g2=[];
+  pp.realizados.forEach(function(x){var k=nrm(x.nome);if(!seen[k]){seen[k]=1;g2.push(x.nome)}});
+  var g1=pp.pacotes.map(function(k){seen[nrm(k.nome)]=1;return '<option value="k:'+k.id+'"'+(k.id===sel?' selected':'')+'>Sessão · '+esc(k.nome)+' ('+(+k.feitas||0)+(k.total?'/'+k.total:'')+')</option>'});
+  var g3=cat.filter(function(c){return !seen[nrm(c.nome)]}).map(function(c){return c.nome}).sort();
+  function og(l,it){return it.length?'<optgroup label="'+l+'">'+it.join("")+'</optgroup>':''}
+  function op(n){return '<option value="n:'+esc(n)+'">'+esc(n)+'</option>'}
+  return h+og("Pacotes de sessões",g1)+og("Já realizados por ela",g2.map(op))+og("Outros procedimentos",g3.map(op))+'<optgroup label="Outros"><option value="n:Avaliação">Avaliação / consulta</option></optgroup>'}
 function fa(p,id){return p.agenda.filter(function(a){return a.id===id})[0]}
 function setSt(p,a,st){
   var k=a.pac?p.pacotes.filter(function(z){return z.id===a.pac})[0]:null;
@@ -199,7 +217,7 @@ function lastVisit(p){
   d.sort();return d.length?d[d.length-1]:""}
 function apCard(o,hist){
   var p=o.p,a=o.a;
-  return '<div class="item"><div class="ar"><div class="tm">'+(a.hora||"—")+'</div><div class="ad"><b class="link" data-a="go" data-id="'+p.id+'">'+esc(p.nome)+'</b><div class="mu">'+apTitle(p,a)+'</div></div>'+(hist?stPill(a):'')+'<button class="sm" data-a="open" data-s="ea" data-id="'+a.id+'" data-p="'+p.id+'">Editar</button></div>'
+  return '<div class="item"><div class="ar"><div class="tm">'+(a.hora||"—")+(a.fim?'<div class="mu" style="font-weight:400;font-size:12px">'+a.fim+'</div>':'')+'</div><div class="ad"><b class="link" data-a="go" data-id="'+p.id+'">'+esc(p.nome)+'</b><div class="mu">'+apTitle(p,a)+'</div></div>'+(hist?stPill(a):'')+'<button class="sm" data-a="open" data-s="ea" data-id="'+a.id+'" data-p="'+p.id+'">Editar</button></div>'
    +(hist?'':'<div class="acts3"><button class="sm ok" data-a="st" data-st="veio" data-p="'+p.id+'" data-id="'+a.id+'">Veio</button><button class="sm bad" data-a="st" data-st="faltou" data-p="'+p.id+'" data-id="'+a.id+'">Faltou</button><button class="sm" data-a="open" data-s="rg" data-p="'+p.id+'" data-id="'+a.id+'">Reagendar</button></div>')+'</div>'}
 function agenda(){
   var all=[],t=today();
@@ -277,7 +295,7 @@ function real(p){
     if(mk!==last){last=mk;hd=monthHdr(p,mk)}
     return hd+'<div class="item"><div class="top"><b>'+esc(x.nome)+'</b><b>'+(x.valor?brl(x.valor):'')+'</b></div><div class="mu">'+(x.data?fmt(x.data):'Sem data')+'</div>'
      +(r?'<div class="mu" style="margin-top:4px">'+rtxt(r)+'</div>':(ru&&x.retorno?'<div class="mu" style="margin-top:4px">Retorno enviado ✓</div>':(ru&&!x.data?'<div class="mu" style="margin-top:4px">Informe a data para calcular o retorno</div>':'')))
-     +(ag1?'<div class="mu link" style="margin-top:4px;color:var(--ac)" data-a="open" data-s="ea" data-p="'+p.id+'" data-id="'+ag1.id+'">Retorno agendado: <b>'+fmt(ag1.data)+(ag1.hora?' às '+ag1.hora:'')+'</b> · alterar ›</div>':'')
+     +(ag1?'<div class="mu link" style="margin-top:4px;color:var(--ac)" data-a="open" data-s="ea" data-p="'+p.id+'" data-id="'+ag1.id+'">Retorno agendado: <b>'+fmt(ag1.data)+(ag1.hora?' às '+ag1.hora+(ag1.fim?'–'+ag1.fim:''):'')+'</b> · alterar ›</div>':'')
      +obsShow(x)
      +'<div class="acts2">'+(r?'<button class="sm" data-a="open" data-s="sent" data-p="'+p.id+'" data-id="'+x.id+'">Retorno enviado</button>':'')+'<button class="sm" data-a="open" data-s="er" data-id="'+x.id+'">Editar</button></div></div>'}).join(""):'<div class="panel mu" style="margin-top:12px">Nenhum procedimento ainda. Toque em "+ Procedimento".</div>')}
 
@@ -310,7 +328,7 @@ function detail(p){
   if(tab==="orc"&&o)return orcEd(p,o);
   var info=[];if(p.tel)info.push(esc(p.tel));if(p.cpf)info.push("CPF "+esc(p.cpf));
   return '<button class="lnk" data-a="go" data-id="pac">‹ Pacientes</button>'
-   +'<div class="panel"><div class="top"><h1 style="margin:0">'+esc(p.nome)+'</h1><button class="sm" data-a="open" data-s="ep">Editar dados</button></div>'
+   +'<div class="panel"><div class="top"><h1 style="margin:0;min-width:0">'+esc(p.nome)+'</h1><div style="display:flex;gap:6px;flex:none"><button class="sm" data-a="open" data-s="nag" data-p="'+p.id+'" data-id="">Agendar</button><button class="sm" data-a="open" data-s="ep">Editar dados</button></div></div>'
    +'<div class="mu" style="margin-top:6px">'+(info.length?info.join(" · "):"Sem telefone ou CPF cadastrado")+'</div>'+(lastVisit(p)?'<div class="mu">Última visita: <b>'+fmt(lastVisit(p))+'</b></div>':'')+obsShow(p)+'</div>'
    +'<div class="seg"><button data-a="tab" data-t="real" class="'+(tab==="real"?"on":"")+'">Realizados</button><button data-a="tab" data-t="orc" class="'+(tab==="orc"?"on":"")+'">Orçamentos</button><button data-a="tab" data-t="ses" class="'+(tab==="ses"?"on":"")+'">Sessões</button></div>'
    +(tab==="real"?real(p):tab==="ses"?sessoes(p):orcList(p))}
@@ -331,7 +349,7 @@ function mCpf(s){var d=String(s).replace(/\D/g,"").slice(0,11);return d.replace(
 function agFld(p,x){
   var q=p.agenda.filter(function(a){return a.ref===x.id&&a.status==="ag"})[0];
   if(!rule(x)&&!q)return "";
-  return row2(fld("Retorno agendado para",'<input type="date" id="f_ag" value="'+(q?q.data:"")+'">'),fld("Horário",'<input type="time" id="f_agh" value="'+(q&&q.hora?q.hora:"")+'">'))+'<div class="mu" style="margin:-6px 0 14px">Deixe a data vazia para tirar da agenda.</div>'}
+  return fld("Retorno agendado para",'<input type="date" id="f_ag" value="'+(q?q.data:"")+'">')+timeFld(q?q.hora:"",q?q.fim:"")+'<div class="mu" style="margin:-6px 0 14px">Deixe a data vazia para tirar da agenda.</div>'}
 function fld(l,inner){return '<div class="fld"><label>'+l+'</label>'+inner+'</div>'}
 function opt(val,label,cur){return '<option value="'+val+'"'+(cur===val?" selected":"")+'>'+label+'</option>'}
 function obsFld(ob){var on=ob&&ob.obsOn;return '<label class="chk"><input type="checkbox" id="f_oo" data-a="sobs"'+(on?' checked':'')+'>Adicionar observação</label><div id="f_ow" class="fld" style="'+(on?'':'display:none')+'"><textarea id="f_obs" rows="3" placeholder="Escreva a observação">'+esc(ob&&ob.obs)+'</textarea></div>'}
@@ -360,18 +378,19 @@ function sheetHtml(){
   else if(t==="nc"){title="Novo procedimento";body=fld("Nome",'<input id="f_nome" placeholder="Ex: Botox">')+fld("Valor (R$)",'<input id="f_val" inputmode="decimal" placeholder="0,00">')+retFld(0,0)}
   else if(t==="ec"){x=cat.filter(function(y){return y.id===sheet.id})[0];title="Editar procedimento";body=fld("Nome",'<input id="f_nome" value="'+esc(x.nome)+'">')+fld("Valor atual (R$)",'<input id="f_val" inputmode="decimal" value="'+fmtIn(x.valor)+'">')+retFld(x.ra,x.rb)+'<div class="mu" style="margin-bottom:12px">Mudar o valor não altera lançamentos já feitos.</div>';del=true}
   else if(t==="sent"){x=fx(p,sheet.id);title="Retorno enviado";extra='<button class="ghost" data-a="ssent" style="flex-basis:100%;order:4">Só marcar como enviado, sem agendar</button>';
-    body='<div class="mu" style="margin:-8px 0 20px">'+esc(x.nome)+' · feito em '+(x.data?fmt(x.data):'—')+'</div>'+row2(fld("Data do retorno",'<input type="date" id="f_ag">'),fld("Horário (opcional)",'<input type="time" id="f_agh">'))+'<div class="mu">Informe quando a paciente vai vir para ela aparecer na Agenda.</div>'}
+    body='<div class="mu" style="margin:-8px 0 20px">'+esc(x.nome)+' · feito em '+(x.data?fmt(x.data):'—')+'</div>'+fld("Data do retorno",'<input type="date" id="f_ag">')+timeFld("","")+'<div class="mu">Informe quando a paciente vai vir para ela aparecer na Agenda.</div>'}
   else if(t==="ea"){var ae=fa(p,sheet.id);title="Editar agendamento";
     body='<div class="mu" style="margin:-8px 0 20px">'+apTitle(p,ae)+'</div>'+(ae.tipo==="outro"?fld("Descrição",'<input id="f_tit" value="'+esc(ae.tit)+'">'):'')
-     +row2(fld("Data",'<input type="date" id="f_ag" value="'+ae.data+'">'),fld("Horário",'<input type="time" id="f_agh" value="'+(ae.hora||"")+'">'))
+     +fld("Data",'<input type="date" id="f_ag" value="'+ae.data+'">')+timeFld(ae.hora,ae.fim)
      +fld("Situação",'<select id="f_st">'+opt("ag","Agendado",ae.status)+opt("veio","Compareceu",ae.status)+opt("faltou","Faltou",ae.status)+(ae.status==="reag"?opt("reag","Reagendado",ae.status):"")+'</select>');del=true}
   else if(t==="rg"){var ar=fa(p,sheet.id);title="Reagendar";
-    body='<div class="mu" style="margin:-8px 0 20px">'+apTitle(p,ar)+' · era '+fmt(ar.data)+(ar.hora?' às '+ar.hora:'')+'</div>'+row2(fld("Nova data",'<input type="date" id="f_ag">'),fld("Horário",'<input type="time" id="f_agh" value="'+(ar.hora||"")+'">'))}
+    body='<div class="mu" style="margin:-8px 0 20px">'+apTitle(p,ar)+' · era '+fmt(ar.data)+(ar.hora?' às '+ar.hora:'')+'</div>'+fld("Nova data",'<input type="date" id="f_ag">')+timeFld("","")}
   else if(t==="nag"){title="Agendar";var pid=sheet.p||"",pp=pid?find(pid):null;
-    body=(pp?'':fld("Paciente",'<select id="f_pt" data-a="agpt"><option value="">Escolher paciente…</option>'+data.slice().sort(function(a,b){return a.nome.localeCompare(b.nome)}).map(function(q2){return '<option value="'+q2.id+'">'+esc(q2.nome)+'</option>'}).join("")+'</select>'))
-     +fld("O que será?",'<select id="f_tp" data-a="agtp">'+tpOpts(pp,sheet.id||"")+'</select>')
-     +'<div id="f_tw" style="'+(sheet.id?'display:none':'')+'">'+fld("Descrição (opcional)",'<input id="f_tit" placeholder="Ex: Avaliação, Botox">')+'</div>'
-     +row2(fld("Data",'<input type="date" id="f_ag" value="'+today()+'">'),fld("Horário (opcional)",'<input type="time" id="f_agh">'))}
+    body=(pp?'<div class="mu" style="margin:-8px 0 20px">'+esc(pp.nome)+'</div>':fld("Paciente",'<input id="f_pq" data-a="agq" placeholder="Digite o nome do paciente" autocomplete="off"><input type="hidden" id="f_pt"><div id="f_pr"></div>'))
+     +'<div id="f_rest" style="'+(pp?'':'display:none')+'">'
+     +fld("Procedimento",'<select id="f_tp" data-a="agtp">'+nagOpts(pp,sheet.id||"")+'</select>')
+     +'<label class="chk"><input type="checkbox" id="f_rt">É retorno</label>'
+     +fld("Data",'<input type="date" id="f_ag" value="'+today()+'">')+timeFld("","")+'</div>'}
   else if(t==="npk"){title="Novo pacote de sessões";body=fld("Procedimento",'<input id="f_nome" placeholder="Ex: Laser, Bioestimulador">')+row2(fld("Total de sessões",'<input id="f_tot" inputmode="numeric" placeholder="10">'),fld("Já realizadas",'<input id="f_fe" inputmode="numeric" value="0">'))+fld("Última sessão (opcional)",'<input type="date" id="f_ul">')}
   else if(t==="epk"){var kk=p.pacotes.filter(function(z){return z.id===sheet.id})[0];title="Editar pacote";body=fld("Procedimento",'<input id="f_nome" value="'+esc(kk.nome)+'">')+row2(fld("Total de sessões",'<input id="f_tot" inputmode="numeric" value="'+(kk.total||"")+'">'),fld("Já realizadas",'<input id="f_fe" inputmode="numeric" value="'+(kk.feitas||0)+'">'))+fld("Última sessão",'<input type="date" id="f_ul" value="'+(kk.ultima||"")+'">')+'<div class="mu" style="margin-bottom:12px">Cada presença confirmada na Agenda soma uma sessão automaticamente.</div>';del=true}
   return '<div class="ov" data-a="sclose"></div><div class="sheet"><div class="grab"></div><h3>'+title+'</h3>'+(p&&t!=="ep"?'<div class="mu" style="margin:-14px 0 20px">'+esc(p.nome)+'</div>':"")+body+'<div class="msg" id="f_msg"></div><div class="btns"><button data-a="ssave">Salvar</button><button class="ghost" data-a="sclose">Cancelar</button>'+extra+(del?'<button class="danger" data-arm="1" data-a="sdel">'+(t==="ea"?"Excluir agendamento":"Excluir")+'</button>':'')+'</div></div>'}
@@ -387,7 +406,7 @@ function render(){
 function readObs(ob){ob.obsOn=$("f_oo").checked;ob.obs=v("f_obs")}
 function bad(t){var m=$("f_msg");if(m)m.textContent=t}
 function ssave(){
-  var t=sheet.t,p=find(sheet.p||view),o=(p&&oid)?p.orcamentos.filter(function(x){return x.id===oid})[0]:null,x,nome;
+  var t=sheet.t,p=find(sheet.p||view),o=(p&&oid)?p.orcamentos.filter(function(x){return x.id===oid})[0]:null,x,nome,T=readTime();
   if(t==="np"){nome=v("f_nome").trim();if(!nome)return bad("Digite o nome do paciente.");data.push({id:uid(),nome:nome,cpf:v("f_cpf").trim(),tel:v("f_tel").trim(),realizados:[],orcamentos:[],pacotes:[],agenda:[]});sheet=null;save();go(data[data.length-1].id);return}
   else if(t==="ep"){nome=v("f_nome").trim();if(!nome)return bad("O nome não pode ficar vazio.");p.nome=nome;p.cpf=v("f_cpf").trim();p.tel=v("f_tel").trim();readObs(p)}
   else if(t==="nr"){var pk=pickSheet();if(!pk)return bad("Escolha um procedimento na lista (ou Outro, para digitar o nome).");
@@ -396,14 +415,19 @@ function ssave(){
     x.nome=nome;x.valor=parseVal(v("f_val"));var rr2=readRet();x.ra=rr2[0];x.rb=rr2[1];var nd=v("f_data");if(nd!==x.data){x.data=nd;x.retorno=false}
     var agEl=$("f_ag");
     if(agEl){var apx=p.agenda.filter(function(a){return a.ref===x.id&&a.status==="ag"})[0],nd2=agEl.value;
-      if(nd2){if(apx){apx.data=nd2;apx.hora=v("f_agh");apx.tit=x.nome}else{p.agenda.push({id:uid(),data:nd2,hora:v("f_agh"),tipo:"retorno",tit:x.nome,pac:"",ref:x.id,status:"ag"})}x.retorno=true}
+      if(nd2){if(apx){apx.data=nd2;apx.hora=T.h;apx.fim=T.f;apx.tit=x.nome}else{p.agenda.push({id:uid(),data:nd2,hora:T.h,fim:T.f,tipo:"retorno",tit:x.nome,pac:"",ref:x.id,status:"ag"})}x.retorno=true}
       else if(apx){p.agenda=p.agenda.filter(function(a){return a.id!==apx.id})}}
     readObs(x)}
-  else if(t==="sent"){x=fx(p,sheet.id);var d1=v("f_ag");if(!d1)return bad("Escolha a data do retorno ou use “Só marcar como enviado”.");x.retorno=true;p.agenda.push({id:uid(),data:d1,hora:v("f_agh"),tipo:"retorno",tit:x.nome,pac:"",ref:x.id,status:"ag"})}
-  else if(t==="ea"){var ae2=fa(p,sheet.id),d3=v("f_ag");if(!d3)return bad("Escolha a data.");ae2.data=d3;ae2.hora=v("f_agh");if(ae2.tipo==="outro"&&$("f_tit"))ae2.tit=v("f_tit").trim()||"Consulta";var st2=v("f_st");if(st2!==ae2.status)setSt(p,ae2,st2)}
-  else if(t==="rg"){var ar2=fa(p,sheet.id),d4=v("f_ag");if(!d4)return bad("Escolha a nova data.");p.agenda.push({id:uid(),data:d4,hora:v("f_agh"),tipo:ar2.tipo,tit:ar2.tit,pac:ar2.pac,ref:ar2.ref,status:"ag"});setSt(p,ar2,"reag");ar2.para=d4}
-  else if(t==="nag"){var pid2=sheet.p||v("f_pt");if(!pid2)return bad("Escolha o paciente.");var pp2=find(pid2),d5=v("f_ag");if(!d5)return bad("Escolha a data.");var tp=v("f_tp"),k3=tp?pp2.pacotes.filter(function(z){return z.id===tp})[0]:null;
-    pp2.agenda.push({id:uid(),data:d5,hora:v("f_agh"),tipo:k3?"sessao":"outro",tit:k3?k3.nome:(v("f_tit").trim()||"Consulta"),pac:k3?k3.id:"",ref:"",status:"ag"})}
+  else if(t==="sent"){x=fx(p,sheet.id);var d1=v("f_ag");if(!d1)return bad("Escolha a data do retorno ou use “Só marcar como enviado”.");x.retorno=true;p.agenda.push({id:uid(),data:d1,hora:T.h,fim:T.f,tipo:"retorno",tit:x.nome,pac:"",ref:x.id,status:"ag"})}
+  else if(t==="ea"){var ae2=fa(p,sheet.id),d3=v("f_ag");if(!d3)return bad("Escolha a data.");ae2.data=d3;ae2.hora=T.h;ae2.fim=T.f;if(ae2.tipo==="outro"&&$("f_tit"))ae2.tit=v("f_tit").trim()||"Consulta";var st2=v("f_st");if(st2!==ae2.status)setSt(p,ae2,st2)}
+  else if(t==="rg"){var ar2=fa(p,sheet.id),d4=v("f_ag");if(!d4)return bad("Escolha a nova data.");p.agenda.push({id:uid(),data:d4,hora:T.h,fim:T.f,tipo:ar2.tipo,tit:ar2.tit,pac:ar2.pac,ref:ar2.ref,status:"ag"});setSt(p,ar2,"reag");ar2.para=d4}
+  else if(t==="nag"){var pid2=sheet.p||v("f_pt");if(!pid2)return bad("Escolha o paciente.");var pp2=find(pid2),d5=v("f_ag"),tp=v("f_tp");
+    if(!tp)return bad("Escolha o procedimento.");if(!d5)return bad("Escolha a data.");
+    var isRet=$("f_rt").checked,k3=null,nm;
+    if(tp.indexOf("k:")===0){k3=pp2.pacotes.filter(function(z){return z.id===tp.slice(2)})[0];nm=k3?k3.nome:"Sessão"}else nm=tp.slice(2);
+    var ref="";
+    if(isRet){var cand=pp2.realizados.filter(function(y){return nrm(y.nome)===nrm(nm)&&!y.retorno}).sort(function(a1,b1){return (b1.data||"").localeCompare(a1.data||"")})[0];if(cand){ref=cand.id;cand.retorno=true}}
+    pp2.agenda.push({id:uid(),data:d5,hora:T.h,fim:T.f,tipo:isRet?"retorno":(k3?"sessao":"outro"),tit:nm,pac:(k3&&!isRet)?k3.id:"",ref:ref,status:"ag"})}
   else if(t==="npk"){nome=v("f_nome").trim();if(!nome)return bad("Digite o procedimento.");p.pacotes.push({id:uid(),nome:nome,total:parseInt(v("f_tot"))||0,feitas:parseInt(v("f_fe"))||0,ultima:v("f_ul")})}
   else if(t==="epk"){var k4=p.pacotes.filter(function(z){return z.id===sheet.id})[0];nome=v("f_nome").trim();if(!nome)return bad("Digite o procedimento.");k4.nome=nome;k4.total=parseInt(v("f_tot"))||0;k4.feitas=parseInt(v("f_fe"))||0;k4.ultima=v("f_ul")}
   else if(t==="no"){var no={id:uid(),data:v("f_data")||today(),itens:[],final:"",pct:"",dmode:"none",pag:"",cons:""};p.orcamentos.push(no);oid=no.id;tab="orc"}
@@ -436,8 +460,13 @@ function act(el){
   if(a==="pgp"){pg=Math.max(0,pg-1);render();window.scrollTo(0,0);return}
   if(a==="pgn"){pg++;render();window.scrollTo(0,0);return}
   if(a==="st"){var ps=find(el.dataset.p);setSt(ps,fa(ps,el.dataset.id),el.dataset.st);save();render();return}
-  if(a==="agpt"){$("f_tp").innerHTML=tpOpts(find(el.value),"");$("f_tw").style.display="";return}
-  if(a==="agtp"){$("f_tw").style.display=el.value?"none":"";return}
+  if(a==="tsel"){$("f_tcw").style.display=el.value==="_"?"":"none";return}
+  if(a==="agtp"){var pp3=find(sheet.p||v("f_pt"));if(!pp3||!el.value)return;var nm3=el.value.indexOf("k:")===0?((pp3.pacotes.filter(function(k){return k.id===el.value.slice(2)})[0]||{}).nome||""):el.value.slice(2);
+    if(pp3.realizados.some(function(x){return nrm(x.nome)===nrm(nm3)&&ret(x)}))$("f_rt").checked=true;return}
+  if(a==="agq"){$("f_pt").value="";$("f_rest").style.display="none";var q2=nrm(el.value).trim(),dg2=q2.replace(/\D/g,"");
+    var r2=q2?data.filter(function(x){return nrm(x.nome).indexOf(q2)>-1||(dg2&&(x.tel||"").replace(/\D/g,"").indexOf(dg2)>-1)}).sort(function(x,y){return x.nome.localeCompare(y.nome)}).slice(0,6):[];
+    $("f_pr").innerHTML=r2.length?r2.map(function(x){return '<div class="pick" data-a="pickp" data-id="'+x.id+'"><b>'+esc(x.nome)+'</b>'+(x.tel?'<span class="mu"> · '+esc(x.tel)+'</span>':'')+'</div>'}).join(""):(q2?'<div class="mu" style="padding:8px 4px">Nenhum paciente encontrado</div>':"");return}
+  if(a==="pickp"){var pq=find(el.dataset.id);$("f_pt").value=pq.id;$("f_pq").value=pq.nome;$("f_pr").innerHTML="";$("f_tp").innerHTML=nagOpts(pq,"");$("f_rest").style.display="";return}
   if(a==="ssent"){var ps=find(sheet.p||view);fx(ps,sheet.id).retorno=true;sheet=null;save();render();return}
   if(a==="sclose"){sheet=null;render();return}
   if(a==="ssave"){ssave();return}
@@ -465,7 +494,8 @@ $("app").addEventListener("click",function(e){
   act(el)});
 $("app").addEventListener("input",function(e){var el=e.target;if(el.id==="f_tel")el.value=mTel(el.value);else if(el.id==="f_cpf")el.value=mCpf(el.value)});
 $("app").addEventListener("change",function(e){
-  var el=e.target;if((el.tagName==="INPUT"||el.tagName==="SELECT"||el.tagName==="TEXTAREA")&&el.dataset.a)act(el)});
+  var el=e.target;if((el.tagName==="INPUT"||el.tagName==="SELECT"||el.tagName==="TEXTAREA")&&el.dataset.a&&el.dataset.a!=="agq")act(el)});
+$("app").addEventListener("input",function(e){var el=e.target;if(el.tagName==="INPUT"&&el.dataset.a==="agq")act(el)});;
 function lsNum(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}}
 (function(){if(!lsNum("backup_ultimo")&&!lsNum("backup_ini")){try{localStorage.setItem("backup_ini",String(Date.now()))}catch(e){}}})();
 function dueAt(){
