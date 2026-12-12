@@ -180,7 +180,7 @@ function dayLabel(s,full){
   var d=diff(today(),s),w=DIAS[dt(s).getDay()],dm=full?fmt(s):fmt(s).slice(0,5);
   if(d===0)return "Hoje · "+w+", "+dm;if(d===1)return "Amanhã · "+w+", "+dm;if(d===-1)return "Ontem · "+w+", "+dm;
   return w.charAt(0).toUpperCase()+w.slice(1)+", "+dm}
-function slots(){var o=[];for(var m=7*60;m<=20*60+30;m+=30)o.push(pad(Math.floor(m/60))+":"+pad(m%60));return o}
+function slots(){return ["10:30","11:30","14:30","16:00","17:30"]}
 function add30(h){if(!h)return "";var q=h.split(":"),m=+q[0]*60+(+q[1])+30;if(m>=1440)m=1439;return pad(Math.floor(m/60))+":"+pad(m%60)}
 function timeFld(h,f){
   var sl=slots(),std=h&&sl.indexOf(h)>-1&&(!f||f===add30(h)),cur=!h?"":std?h:"_";
