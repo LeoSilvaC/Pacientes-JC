@@ -137,6 +137,7 @@ button{border-radius:14px}
 .kp{cursor:default;flex-direction:column;align-items:flex-start;gap:2px}
 .acts3{display:grid;grid-template-columns:1fr 1fr 1fr}.acts3 button{min-width:0;white-space:nowrap;font-size:13px;padding:12px 4px;display:flex;align-items:center;justify-content:center;gap:5px}.acts3 .wa svg{width:17px;height:17px}
 .rl{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mu);padding:2px 0}
+.mh{cursor:pointer}.mh .chv{display:inline-block;transition:transform .2s;color:var(--ac);font-size:22px;line-height:1;margin-left:2px}.mh.open .chv{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -389,8 +390,8 @@ function apCard(o,hist,noName){
   var showWa=(a.status==="ag"||a.status==="veio")&&a.data>=today();
   var wa=showWa?'<div class="vd"></div><button class="wa chm" data-a="wa" data-k="lem" data-p="'+p.id+'" data-id="'+a.id+'">'+WAI+'Chamar</button>':'';
   var ed='<button class="sm" data-a="open" data-s="ea" data-id="'+a.id+'" data-p="'+p.id+'">Editar</button>';
-  var acts=a.status==="ag"?'<div class="acts4"><button class="sm ok" data-a="st" data-st="veio" data-p="'+p.id+'" data-id="'+a.id+'">Veio</button><button class="sm bad" data-a="st" data-st="faltou" data-p="'+p.id+'" data-id="'+a.id+'">Faltou</button><button class="sm" data-a="open" data-s="rg" data-p="'+p.id+'" data-id="'+a.id+'">Reagendar</button>'+ed+'</div>':'';
-  return '<div class="item"><div class="ahead">'+(noName?'':avatar(p.nome))+'<div class="ad">'+nm+clk+'<div style="margin-top:8px'+(a.status==="ag"?'':';display:flex;flex-wrap:wrap;align-items:center;gap:8px')+'">'+apPill(a)+(a.status==="ag"?'':ed)+'</div></div>'+wa+'</div>'+obsShow(a)+acts+'</div>'}
+  var acts=a.status==="ag"?'<div class="acts4"><button class="sm ok" data-a="st" data-st="veio" data-p="'+p.id+'" data-id="'+a.id+'">Veio</button><button class="sm bad" data-a="st" data-st="faltou" data-p="'+p.id+'" data-id="'+a.id+'">Faltou</button><button class="sm" data-a="open" data-s="rg" data-p="'+p.id+'" data-id="'+a.id+'">Reagendar</button>'+ed+'</div>':(a.status==="faltou"||a.status==="canc")?'<div class="acts2"><button data-a="open" data-s="rg" data-p="'+p.id+'" data-id="'+a.id+'">Reagendar</button>'+ed+'</div>':'';
+  return '<div class="item"><div class="ahead">'+(noName?'':avatar(p.nome))+'<div class="ad">'+nm+clk+'<div style="margin-top:8px'+((a.status==="ag"||a.status==="faltou"||a.status==="canc")?'':';display:flex;flex-wrap:wrap;align-items:center;gap:8px')+'">'+apPill(a)+((a.status==="ag"||a.status==="faltou"||a.status==="canc")?'':ed)+'</div></div>'+wa+'</div>'+obsShow(a)+acts+'</div>'}
 function dayTitle(s){
   var t=today(),n=diff(t,s),w=DIAS[dt(s).getDay()],lab=n===0?"Hoje":n===1?"Amanhã":n===-1?"Ontem":w.charAt(0).toUpperCase()+w.slice(1),m=MES[+s.slice(5,7)-1];
   return lab+", "+(+s.slice(8))+" de "+m.charAt(0).toUpperCase()+m.slice(1)}
@@ -450,8 +451,8 @@ function sessoes(p){
      +'<div class="acts2"><button class="sm" data-a="open" data-s="nag" data-p="'+p.id+'" data-id="'+k.id+'">Agendar sessão</button><button class="sm" data-a="open" data-s="epk" data-id="'+k.id+'">Editar</button></div></div>'}).join(""):'<div class="panel mu">Nenhum pacote de sessões. Toque em "+ Novo pacote".</div>'}
 function tpOpts(pp,sel){return '<option value="">Outro (descrever)</option>'+(pp?pp.pacotes.map(function(k){return '<option value="'+k.id+'"'+(k.id===sel?' selected':'')+'>Sessão · '+esc(k.nome)+' ('+(+k.feitas||0)+(k.total?'/'+k.total:'')+')</option>'}).join(""):'')}
 
-var confDay=null,rper="m",rmo=0,rq="";
-function nextDay(){var d=addDays(today(),1);if(dt(d).getDay()===0)d=addDays(d,1);return d}
+var openM={},confDay=null,rper="m",rmo=0,rq="";
+function confStart(){return today()}
 function confItems(day){var l=[];data.forEach(function(p){p.agenda.forEach(function(a){if(a.data===day&&(a.status==="ag"||a.status==="canc"||a.status==="veio"))l.push({p:p,a:a})})});l.sort(function(x,y){return (x.a.hora||"99:99").localeCompare(y.a.hora||"99:99")});return l}
 function isConf(a){return a.status!=="canc"&&(a.conf==="sim"||a.status==="veio")}
 function hC(h){if(!h)return "Sem horário";var q=h.split(":");return q[1]==="00"?(+q[0])+"h":(+q[0])+":"+q[1]}
@@ -460,13 +461,13 @@ function confText(day){
     var mk=a.status==="canc"?" ❌ cancelou":isConf(a)?" ✅":"";
     return hC(a.hora)+" - "+(p.apelido||firstName(p.nome))+" ("+pr+")"+(a.prof?" - "+a.prof:"")+mk}).join("\n")}
 function confbar(){
-  var nd=nextDay(),it=confItems(nd),ok=it.filter(function(o){return isConf(o.a)}).length,n=diff(today(),nd),lab=n===1?"amanhã":DIAS[dt(nd).getDay()];
+  var nd=confStart(),it=confItems(nd),ok=it.filter(function(o){return isConf(o.a)}).length,n=diff(today(),nd),lab=n===0?"hoje":n===1?"amanhã":DIAS[dt(nd).getDay()];
   return '<button class="confbar" data-a="goconf"><div><b>Confirmar '+lab+'</b><div class="mu">'+(it.length?ok+' de '+it.length+' confirmaram':'Nenhum agendamento')+'</div></div><span class="mu" style="font-size:22px">›</span></button>'}
 function confView(){
-  if(!confDay)confDay=nextDay();
+  if(!confDay)confDay=confStart();
   var it=confItems(confDay),ok=it.filter(function(o){return isConf(o.a)}).length,cn=it.filter(function(o){return o.a.status==="canc"}).length,nr=it.length-ok-cn;
   var h='<button class="lnk" data-a="go" data-id="ag">‹ Agenda</button><h1>Confirmações</h1>'
-   +'<div class="wk"><button class="sm" data-a="cfw" data-d="-1">‹</button><div class="wkl"><b>'+dayTitle(confDay)+'</b><div class="mu">'+ok+' confirmaram · '+cn+' cancelaram · '+nr+' sem resposta</div></div><button class="sm" data-a="cfw" data-d="1">›</button></div>';
+   +'<div class="wk"><button class="sm" data-a="cfw" data-d="-1">‹</button><div class="wkl"><b>'+dayTitle(confDay)+'</b><div class="mu">'+ok+(ok===1?' confirmou':' confirmaram')+' · '+cn+(cn===1?' cancelou':' cancelaram')+' · '+nr+' sem resposta</div></div><button class="sm" data-a="cfw" data-d="1">›</button></div>';
   if(!it.length)return h+'<div class="panel mu" style="margin-top:12px">Nenhum agendamento neste dia.</div>';
   h+=it.map(function(o){
     var a=o.a,p=o.p,on=isConf(a),cx=a.status==="canc";
@@ -564,23 +565,26 @@ function catalogView(){
    +(l.length?l.map(function(c){return '<div class="item link" data-a="open" data-s="ec" data-id="'+c.id+'"><div class="top"><b>'+esc(c.nome)+'</b><b>'+brl(c.valor)+'</b></div><div class="mu">'+retLabel(c.ra,c.rb)+'</div></div>'}).join(""):'<div class="panel mu">Nenhum procedimento cadastrado.</div>')}
 
 function consItems(p){return p.agenda.filter(function(a){return a.tipo==="consulta"&&a.pago>0&&(a.status==="ag"||a.status==="veio")}).map(function(a){return {id:"c"+a.id,nome:"Consulta"+(a.forma==="pix"?" · Pix":a.forma==="credito"?" · Crédito":a.forma==="isento"?" · Isenta":""),valor:a.pago,data:a.data,_c:a.id}})}
-function monthHdr(list,mk){
+function monthHdr(list,mk,key,open){
   var l=list.filter(function(x){return (x.data||"").slice(0,7)===mk}),t=l.reduce(function(a,x){return a+Number(x.valor||0)},0);
   var lab=mk?MES[+mk.slice(5)-1].charAt(0).toUpperCase()+MES[+mk.slice(5)-1].slice(1)+" de "+mk.slice(0,4):"Sem data";
-  return '<div class="mh"><div><b>'+lab+'</b><div class="mu">Total gasto no mês · '+l.length+(l.length===1?' item':' itens')+'</div></div><div class="v">'+brl(t)+'</div></div>'}
+  return '<div class="mh'+(open?' open':'')+'" data-a="mtog" data-k="'+esc(key)+'"><div><b>'+lab+'</b><div class="mu">Total gasto no mês · '+l.length+' item'+(l.length===1?'':'s')+'</div></div><div style="display:flex;align-items:center;gap:6px"><div class="v">'+brl(t)+'</div><span class="chv">›</span></div></div>'}
 function real(p){
-  var all=p.realizados.concat(consItems(p)),rl=all.slice().sort(function(a,b){return (b.data||"").localeCompare(a.data||"")}),last=null;
+  var all=p.realizados.concat(consItems(p)),rl=all.slice().sort(function(a,b){return (b.data||"").localeCompare(a.data||"")});
   var tg=all.reduce(function(a,x){return a+Number(x.valor||0)},0);
-  return '<div class="mu">Total geral: <b>'+brl(tg)+'</b></div>'+(rl.length?rl.map(function(x){
-    var mk=(x.data||"").slice(0,7),hd="";
-    if(mk!==last){last=mk;hd=monthHdr(all,mk)}
-    if(x._c)return hd+'<div class="item"><div class="top"><b>'+esc(x.nome)+'</b><b>'+brl(x.valor)+'</b></div><div class="mu">'+fmt(x.data)+'</div><div class="acts2"><button class="sm" data-a="open" data-s="ea" data-p="'+p.id+'" data-id="'+x._c+'">Editar</button></div></div>';
+  function card(x){
+    if(x._c)return '<div class="item"><div class="top"><b>'+esc(x.nome)+'</b><b>'+brl(x.valor)+'</b></div><div class="mu">'+fmt(x.data)+'</div><div class="acts2"><button class="sm" data-a="open" data-s="ea" data-p="'+p.id+'" data-id="'+x._c+'">Editar</button></div></div>';
     var r=ret(x),ru=rule(x),ag1=p.agenda.filter(function(a){return a.ref===x.id&&a.status==="ag"})[0];
-    return hd+'<div class="item"><div class="top"><b>'+esc(x.nome)+'</b><b>'+(x.valor?brl(x.valor):'')+'</b></div><div class="mu">'+(x.data?fmt(x.data):'Sem data')+'</div>'
+    return '<div class="item"><div class="top"><b>'+esc(x.nome)+'</b><b>'+(x.valor?brl(x.valor):'')+'</b></div><div class="mu">'+(x.data?fmt(x.data):'Sem data')+'</div>'
      +(r?'<div class="mu" style="margin-top:4px">'+rtxt(r)+'</div>':(ru&&x.retorno?'<div class="mu" style="margin-top:4px">Retorno enviado ✓</div>':(ru&&!x.data?'<div class="mu" style="margin-top:4px">Informe a data para calcular o retorno</div>':'')))
      +(ag1?'<div class="mu link" style="margin-top:4px;color:var(--ac)" data-a="open" data-s="ea" data-p="'+p.id+'" data-id="'+ag1.id+'">Retorno agendado: <b>'+fmt(ag1.data)+(ag1.hora?' às '+ag1.hora+(ag1.fim?'–'+ag1.fim:''):'')+'</b> · alterar ›</div>':'')
      +obsShow(x)
-     +'<div class="acts2">'+(r?'<button class="sm" data-a="open" data-s="sent" data-p="'+p.id+'" data-id="'+x.id+'">Retorno enviado</button>':'')+'<button class="sm" data-a="open" data-s="er" data-id="'+x.id+'">Editar</button></div></div>'}).join(""):'<div class="panel mu" style="margin-top:12px">Nenhum procedimento ainda. Toque em "+ Procedimento".</div>')}
+     +'<div class="acts2">'+(r?'<button class="sm" data-a="open" data-s="sent" data-p="'+p.id+'" data-id="'+x.id+'">Retorno enviado</button>':'')+'<button class="sm" data-a="open" data-s="er" data-id="'+x.id+'">Editar</button></div></div>'}
+  var groups=[],cur=null;
+  rl.forEach(function(x){var mk=(x.data||"").slice(0,7);if(!cur||cur.mk!==mk){cur={mk:mk,items:[]};groups.push(cur)}cur.items.push(x)});
+  return '<div class="mu">Total geral: <b>'+brl(tg)+'</b> · toque no mês para abrir ou fechar</div>'+(groups.length?groups.map(function(g,gi){
+    var key=p.id+"|"+g.mk,open=(key in openM)?openM[key]:(gi===0);
+    return monthHdr(all,g.mk,key,open)+(open?g.items.map(card).join(""):'')}).join(""):'<div class="panel mu" style="margin-top:12px">Nenhum procedimento ainda. Toque em "+ Procedimento".</div>')}
 
 function orcList(p){
   var ol=p.orcamentos.slice().sort(function(a,b){return b.data.localeCompare(a.data)});
@@ -651,6 +655,11 @@ function pickSheet(){
   var sv=v("f_sel");if(!sv)return null;
   if(sv==="_"){var n=v("f_nm").trim();return n?{nome:n}:null}
   var c=cat.filter(function(x){return x.id===sv})[0];return c?{nome:c.nome,ra:c.ra||0,rb:c.rb||0}:null}
+function realizeItem(p,o,it,date){
+  var t0=otot(o),f0=finalVal(o),fac=(f0!=null&&t0>0)?f0/t0:1,rid=uid(),cc=cat.filter(function(c){return nrm(c.nome)===nrm(it.nome)})[0],
+      rz={id:rid,nome:it.nome,valor:Math.round(sub(it)*fac*100)/100,data:date,orc:o.id};
+  if(cc){rz.ra=cc.ra||0;rz.rb=cc.rb||0}if(it.obsOn&&it.obs){rz.obsOn=true;rz.obs=it.obs}
+  p.realizados.push(rz);it.done=true;it.rid=rid;return fac!==1}
 function sheetHtml(){
   if(!sheet)return "";
   var t=sheet.t,p=find(sheet.p||view),o=(p&&oid)?p.orcamentos.filter(function(x){return x.id===oid})[0]:null,title="",body="",del=false,extra="",x;
@@ -677,6 +686,8 @@ function sheetHtml(){
      +fld("Procedimento",'<select id="f_tp" data-a="agtp">'+nagOpts(pp,sheet.id||"")+'</select>')
      +'<label class="chk"><input type="checkbox" id="f_rt">É retorno</label>'+payFld(null,false)
      +fld("Data",'<input type="date" id="f_ag" value="'+today()+'">')+timeFld("","")+profFld("",true)+obsFld(null)+'</div>'}
+  else if(t==="rz1"){var rit=o.itens.filter(function(z){return z.id===sheet.id})[0];title="Procedimento realizado";
+    body='<div class="mu" style="margin:-8px 0 20px">'+esc(rit.nome)+' · '+brl(sub(rit))+'</div>'+fld("Data em que realizou",'<input type="date" id="f_dt" value="'+today()+'">')+'<label class="chk"><input type="checkbox" id="f_all">Marcar todos os pendentes deste orçamento com esta data</label>'}
   else if(t==="nbl"){title="Bloquear datas";body=row2(fld("De",'<input type="date" id="f_bi">'),fld("Até",'<input type="date" id="f_bf">'))+fld("Motivo (opcional)",'<input id="f_bm" placeholder="Ex: Viagem, feriado">')+'<div class="mu" style="margin-bottom:12px">Você ainda poderá agendar nessas datas, mas o app vai avisar antes de salvar.</div>'}
   else if(t==="ebl"){var bb=blocks.filter(function(z){return z.id===sheet.id})[0];title="Editar bloqueio";body=row2(fld("De",'<input type="date" id="f_bi" value="'+bb.ini+'">'),fld("Até",'<input type="date" id="f_bf" value="'+bb.fim+'">'))+fld("Motivo",'<input id="f_bm" value="'+esc(bb.motivo)+'">');del=true}
   else if(t==="npk"){title="Novo pacote de sessões";body=fld("Procedimento",'<input id="f_nome" placeholder="Ex: Laser, Bioestimulador">')+row2(fld("Total de sessões",'<input id="f_tot" inputmode="numeric" placeholder="10">'),fld("Já realizadas",'<input id="f_fe" inputmode="numeric" value="0">'))+fld("Última sessão (opcional)",'<input type="date" id="f_ul">')}
@@ -721,6 +732,10 @@ function ssave(){
     var ref="";
     if(isRet){var cand=pp2.realizados.filter(function(y){return nrm(y.nome)===nrm(nm)&&!y.retorno}).sort(function(a1,b1){return (b1.data||"").localeCompare(a1.data||"")})[0];if(cand){ref=cand.id;cand.retorno=true}}
     pushAp(pp2.agenda,{id:uid(),data:d5,hora:T.h,fim:T.f,tipo:isRet?"retorno":(isC?"consulta":(k3?"sessao":"outro")),pago:isC?parseVal(v("f_pago")):0,forma:isC?v("f_forma"):"",tit:nm,pac:(k3&&!isRet)?k3.id:"",ref:ref,status:"ag"})}
+  else if(t==="rz1"){var dz=v("f_dt");if(!dz)return bad("Escolha a data em que foi realizado.");
+    var its=$("f_all").checked?o.itens.filter(function(x){return !x.done}):o.itens.filter(function(x){return x.id===sheet.id}),dsc=false;
+    its.forEach(function(x){if(realizeItem(p,o,x,dz))dsc=true});
+    toast(its.length+(its.length===1?" procedimento lançado":" procedimentos lançados")+" em Realizados"+(dsc?" (com o desconto)":"")+".")}
   else if(t==="nbl"||t==="ebl"){var bi=v("f_bi"),bf=v("f_bf")||bi,bm=v("f_bm").trim();if(!bi)return bad("Escolha a data inicial.");if(bf<bi)return bad("A data final não pode ser antes da inicial.");
     if(t==="nbl")blocks.push({id:uid(),ini:bi,fim:bf,motivo:bm});else{var b0=blocks.filter(function(z){return z.id===sheet.id})[0];b0.ini=bi;b0.fim=bf;b0.motivo=bm}saveBlocks()}
   else if(t==="npk"){nome=v("f_nome").trim();if(!nome)return bad("Digite o procedimento.");p.pacotes.push({id:uid(),nome:nome,total:parseInt(v("f_tot"))||0,feitas:parseInt(v("f_fe"))||0,ultima:v("f_ul")})}
@@ -765,23 +780,21 @@ function act(el){
   if(a==="agd"){agDone=el.dataset.t;render();return}
   if(a==="pgp"){pg=Math.max(0,pg-1);render();window.scrollTo(0,0);return}
   if(a==="pgn"){pg++;render();window.scrollTo(0,0);return}
-  if(a==="goconf"){confDay=nextDay();go("conf");return}
-  if(a==="cfw"){confDay=addDays(confDay||nextDay(),+el.dataset.d);render();return}
+  if(a==="mtog"){openM[el.dataset.k]=!el.classList.contains("open");render();return}
+  if(a==="goconf"){confDay=confStart();go("conf");return}
+  if(a==="cfw"){confDay=addDays(confDay||confStart(),+el.dataset.d);render();return}
   if(a==="cf"){var pc=find(el.dataset.p),ac=fa(pc,el.dataset.id);
     if(el.dataset.v==="sim"){if(ac.status==="canc")setSt(pc,ac,"ag");ac.conf=ac.conf==="sim"?"":"sim"}
     else{if(ac.status==="canc")setSt(pc,ac,"ag");else{setSt(pc,ac,"canc");ac.conf=""}}
     save();render();return}
-  if(a==="cpl"){copyTxt(confText(confDay||nextDay())).then(function(ok){toast(ok?"Lista copiada ✓":"Não consegui copiar. Segure no texto da lista e copie.")});return}
+  if(a==="cpl"){copyTxt(confText(confDay||confStart())).then(function(ok){toast(ok?"Lista copiada ✓":"Não consegui copiar. Segure no texto da lista e copie.")});return}
   if(a==="rper"){rper=el.dataset.p;rmo=0;render();return}
   if(a==="rmo"){rmo+=+el.dataset.d;render();return}
   if(a==="rcp"){copyTxt(relText()).then(function(ok){toast(ok?"Relatório copiado ✓":"Não consegui copiar.")});return}
   if(a==="rcsv"){saveFile("relatorio_"+relRange()[2].toLowerCase().replace(/[^a-z0-9]+/g,"_")+".csv",new Blob([relCsv()],{type:"text/csv"}),"text/csv");return}
-  if(a==="real1"||a==="undo1"){var it1=o?o.itens.filter(function(x){return x.id===el.dataset.id})[0]:null;if(!it1)return;
-    if(a==="real1"){var t0=otot(o),f0=finalVal(o),fac=(f0!=null&&t0>0)?f0/t0:1,rid=uid(),cc=cat.filter(function(c){return nrm(c.nome)===nrm(it1.nome)})[0],rz={id:rid,nome:it1.nome,valor:Math.round(sub(it1)*fac*100)/100,data:today(),orc:o.id};
-      if(cc){rz.ra=cc.ra||0;rz.rb=cc.rb||0}if(it1.obsOn&&it1.obs){rz.obsOn=true;rz.obs=it1.obs}
-      p.realizados.push(rz);it1.done=true;it1.rid=rid;toast("Lançado em Realizados"+(fac!==1?" (com o desconto)":"")+".")}
-    else{p.realizados=p.realizados.filter(function(x){return x.id!==it1.rid});it1.done=false;it1.rid=""}
-    save();render();return}
+  if(a==="real1"){sheet={t:"rz1",id:el.dataset.id,p:p.id};render();return}
+  if(a==="undo1"){var it1=o?o.itens.filter(function(x){return x.id===el.dataset.id})[0]:null;if(!it1)return;
+    p.realizados=p.realizados.filter(function(x){return x.id!==it1.rid});it1.done=false;it1.rid="";save();render();return}
   if(a==="cpay"){$("f_pago").value=String(+el.dataset.v).replace(".",",");$("f_forma").value=el.dataset.fo;return}
   if(a==="cprofs"){CFG.profs=el.value.split(",").map(function(x){return x.trim()}).filter(Boolean);if(CFG.profDef&&CFG.profs.indexOf(CFG.profDef)<0)CFG.profDef="";saveCfg();render();return}
   if(a==="cprofdef"){CFG.profDef=el.value;saveCfg();return}
